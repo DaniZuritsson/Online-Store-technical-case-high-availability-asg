@@ -89,12 +89,39 @@ resource "aws_autoscaling_group" "app_asg" {
   min_size         = 2
   max_size         = 4
 
+  # Replace instances that the load balancer reports as unhealthy
+  health_check_type         = "ELB"
+  health_check_grace_period = 300
+
   launch_template {
     id      = aws_launch_template.app.id
     version = "$Latest"
   }
 
+  # Instances need outbound access at boot to install Nginx
+  depends_on = [
+    aws_route_table_association.private_1,
+    aws_route_table_association.private_2,
+  ]
+
   lifecycle {
     create_before_destroy = true
+    ignore_changes        = [desired_capacity] # Managed by the scaling policy
+  }
+}
+
+# 7. Scaling Policy: adds or removes instances to keep average CPU near the target
+resource "aws_autoscaling_policy" "cpu_target" {
+  name                      = "zalando-cpu-target-tracking"
+  autoscaling_group_name    = aws_autoscaling_group.app_asg.name
+  policy_type               = "TargetTrackingScaling"
+  estimated_instance_warmup = 180
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+
+    target_value = var.cpu_target
   }
 }

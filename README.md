@@ -1,6 +1,8 @@
 # High-Availability & Elastic Infrastructure Layer (Zalando Technical Case)
 
-An Enterprise-grade, production-ready, fully parameterized Terraform template designed to deploy a highly available, fault-tolerant, and auto-scaling web architecture on AWS.
+> **Unofficial personal project.** I chose Zalando as a realistic scenario for a case study. Zalando did not commission, review or approve this work, and it contains no company data.
+
+A parameterized Terraform template designed to deploy a highly available, fault-tolerant, and auto-scaling web architecture on AWS.
 
 ## Business Scenario
 
@@ -8,13 +10,15 @@ During massive retail campaigns like Black Friday, user traffic surges exponenti
 
 ## Architecture Specifications
 
-The infrastructure is structurally designed across separate physical Availability Zones (Multi-AZ) within the **Frankfurt (eu-central-1)** region to achieve a 99.99% uptime operational matrix:
+The infrastructure is structurally designed across separate physical Availability Zones (Multi-AZ) within the **Frankfurt (eu-central-1)** region so that one zone can fail without taking the site down:
 
 - **Network Topology (`vpc.tf`):** A custom Virtual Private Cloud (VPC) segmented into 2 Public Subnets (isolated for the Application Load Balancer) and 2 Private Subnets (isolated for the compute application tier).
 
+- **Outbound Access (`vpc.tf`):** One NAT Gateway per zone lets the private instances download packages without being reachable from the internet. NAT Gateways are billed by the hour, so destroy the environment after testing it.
+
 - **Perimetric Security (`security_groups.tf`):** Implements a strict Zero-Trust firewall architecture. EC2 instances run in private networks without public IPs, accepting traffic **strictly** if chained directly from the Application Load Balancer's security group identifier.
 
-- **Elastic Compute Tier (`compute.tf`):** Orchestrates an Auto Scaling Group (ASG) linked with an immutable Launch Template. It tracks the latest official Ubuntu Server LTS release dynamically and runs an internal auto-healing baseline of 2 instances with an elastic ceiling of 4.
+- **Elastic Compute Tier (`compute.tf`):** Orchestrates an Auto Scaling Group (ASG) linked with an immutable Launch Template. It tracks the latest official Ubuntu Server LTS release dynamically and runs a baseline of 2 instances with a ceiling of 4. A target tracking policy adds or removes instances to keep average CPU near 50%, and instances that fail the load balancer health check are replaced.
 
 - **Automated Provisioning (`user_data.sh`):** Installs, configures, and initializes a high-performance Nginx web server layer on startup using a clean, native, and completely neutral system configuration script.
 
@@ -43,6 +47,7 @@ Tailor the environment parameters via standard input values without altering the
 | `public_subnet_cidrs`  | Array of 2 network ranges for public routing layers    | _User Input Required (e.g. ["10.0.1.0/24", "10.0.2.0/24"])_   |
 | `private_subnet_cidrs` | Array of 2 network ranges for private isolation layers | _User Input Required (e.g. ["10.0.10.0/24", "10.0.20.0/24"])_ |
 | `instance_type`        | Compute hardware footprint sizing specification        | `"t3.micro"`                                                  |
+| `cpu_target`           | Average CPU percentage the scaling policy maintains    | `50`                                                          |
 
 ## Deployment Lifecycle Sequence
 

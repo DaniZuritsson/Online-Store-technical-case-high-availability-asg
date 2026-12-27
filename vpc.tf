@@ -86,3 +86,79 @@ resource "aws_route_table_association" "public_2" {
   subnet_id      = aws_subnet.public_2.id
   route_table_id = aws_route_table.public.id
 }
+
+# 7. NAT Gateways (one per zone): outbound-only internet access for the private subnets
+resource "aws_eip" "nat_1" {
+  domain = "vpc"
+
+  tags = {
+    Name = "zalando-nat-eip-1a"
+  }
+}
+
+resource "aws_nat_gateway" "nat_1" {
+  allocation_id = aws_eip.nat_1.id
+  subnet_id     = aws_subnet.public_1.id
+
+  tags = {
+    Name = "zalando-nat-gateway-1a"
+  }
+
+  depends_on = [aws_internet_gateway.gw]
+}
+
+resource "aws_eip" "nat_2" {
+  domain = "vpc"
+
+  tags = {
+    Name = "zalando-nat-eip-1b"
+  }
+}
+
+resource "aws_nat_gateway" "nat_2" {
+  allocation_id = aws_eip.nat_2.id
+  subnet_id     = aws_subnet.public_2.id
+
+  tags = {
+    Name = "zalando-nat-gateway-1b"
+  }
+
+  depends_on = [aws_internet_gateway.gw]
+}
+
+# 8. Private Route Tables: each zone uses its own NAT Gateway
+resource "aws_route_table" "private_1" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.nat_1.id
+  }
+
+  tags = {
+    Name = "zalando-private-route-table-1a"
+  }
+}
+
+resource "aws_route_table_association" "private_1" {
+  subnet_id      = aws_subnet.private_1.id
+  route_table_id = aws_route_table.private_1.id
+}
+
+resource "aws_route_table" "private_2" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.nat_2.id
+  }
+
+  tags = {
+    Name = "zalando-private-route-table-1b"
+  }
+}
+
+resource "aws_route_table_association" "private_2" {
+  subnet_id      = aws_subnet.private_2.id
+  route_table_id = aws_route_table.private_2.id
+}

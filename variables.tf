@@ -27,3 +27,9 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro" 
 }
+
+variable "cpu_target" {
+  description = "Average CPU percentage that the Auto Scaling Group tries to maintain"
+  type        = number
+  default     = 50
+}
