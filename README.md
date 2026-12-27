@@ -1,6 +1,6 @@
 # High-Availability & Elastic Infrastructure Layer (Zalando Technical Case)
 
-> **Unofficial personal project.** I chose Zalando as a realistic scenario for a case study. Zalando did not commission, review or approve this work, and it contains no company data.
+> **Independent personal project.** This starts from a real need at Zalando. I built my own solution independently, for my portfolio. Zalando did not commission, review or use it, and it contains no company data.
 
 A parameterized Terraform template designed to deploy a highly available, fault-tolerant, and auto-scaling web architecture on AWS.
 
